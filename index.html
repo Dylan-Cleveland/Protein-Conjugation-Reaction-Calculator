@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conjugation Reaction Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, precise bench tool — few hues, fine detail.
+   IDEA: a pipetting sheet beside a rack of reaction tubes.
+   PICTURE: live tube rack, each tube filled to scale with A, every partner, and buffer.
+   COLOUR and TYPE: oxford blue band, white panels, blue for A, a fixed hue per partner; Red Hat Display + Text.
+   LAYOUT: band with inputs + rack; ratio editor and pipetting tables below; method notes last. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5fa,#070f26);--panel:light-dark(#fff,#0f1c40);--ink:light-dark(#0b1f4b,#e7ebf6);
+--mute:light-dark(#56648a,#9ba7c8);--line:light-dark(#dde3ef,#24325c);--band:light-dark(#0b1f4b,#040a1c);
+--a:#3d8bf0;--warn:light-dark(#b45309,#fbbf24);--bad:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px);color:#fff}
+h2{font-size:22px;margin-bottom:12px}
+h3{font-size:16px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#c9d3ee}
+.top p.lede{margin:10px 0 26px;max-width:66ch;color:#b8c3e3}
+.hero{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.card{background:var(--panel);color:var(--ink);border-radius:14px;padding:20px;border:1px solid var(--line)}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.inp{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:9px;background:light-dark(#f8f9fc,#0a1532);overflow:hidden}
+.inp:focus-within{outline:2px solid var(--a);outline-offset:1px}
+.inp input{flex:1;width:100%;font:500 16px "Red Hat Text",sans-serif;padding:10px;border:0;background:transparent;color:var(--ink);min-height:44px}
+.inp input:focus{outline:none}
+.inp span{display:flex;align-items:center;padding:0 10px;font-size:13px;color:var(--mute);white-space:nowrap;border-left:1px solid var(--line)}
+.sec{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px;margin-top:2px;display:flex;align-items:center;gap:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c,var(--a));flex:none}
+.plist{display:grid;gap:12px;margin-top:10px}
+.pcard{border:1px solid var(--line);border-radius:11px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:10px;align-items:end}
+.pcard .pname{grid-column:1/3;display:flex;align-items:center;gap:8px}
+.pcard .pname .inp{flex:1}
+.pcard button.x{grid-row:1;grid-column:3}
+.rackbox{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px}
+.stat b{display:block;font:700 clamp(22px,2.6vw,30px)/1.1 "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.stat small{font-size:13px;color:#9fb0db}
+.rack{min-height:300px;display:flex;align-items:flex-end;justify-content:safe center;gap:clamp(10px,2.2vw,26px);padding:18px 12px 0;border-bottom:10px solid #1d3270;border-radius:4px;overflow-x:auto}
+.tcol{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 0 auto}
+.tube{width:clamp(30px,5vw,54px);height:clamp(170px,22vw,230px);border:2px solid rgba(255,255,255,.75);border-top:0;border-radius:0 0 30px 30px;position:relative;display:flex;flex-direction:column-reverse;overflow:hidden;background:rgba(255,255,255,.04)}
+.tube::before{content:"";position:absolute;top:-6px;left:-6px;right:-6px;height:8px;border-radius:3px;background:rgba(255,255,255,.75)}
+.tube::after{content:"";position:absolute;top:10px;bottom:24px;left:18%;width:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+.seg{width:100%;flex:none;transition:height .35s ease}
+.seg.f{background:rgba(255,255,255,.18)}
+.tube.over{border-color:var(--bad)}
+.tl{font:700 14px "Red Hat Display",sans-serif;color:#fff;white-space:nowrap}
+.tv{font-size:12.5px;color:#a8b6de;white-space:nowrap;text-align:center;line-height:1.3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:#b8c3e3}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.rgrid{display:grid;gap:8px;align-items:center}
+.rgrid .h{font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button{font:600 15px "Red Hat Text",sans-serif;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--a)}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.x{padding:0;width:44px;font-size:20px;color:var(--mute)}
+button.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets{margin-top:18px}
+.presets p,.note{font-size:13px;color:var(--mute);margin:0 0 6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600;vertical-align:bottom;white-space:normal;line-height:1.25}
+th:first-child,td:first-child{text-align:left}
+td.v{font-weight:700}
+tr.warn td{background:light-dark(#fff1f5,#2a0f22)}
+tr.grp td{border-top:2px solid var(--line)}
+.flag{font-size:13px;color:var(--bad);font-weight:600;white-space:normal;text-align:left;display:block;min-width:14em}
+.flag.soft{color:var(--warn)}
+.tot{margin-top:14px;font-size:15px;color:var(--mute)}
+.tot b{color:var(--ink)}
+.tablehead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.tablehead h2{margin:0}
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.method div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.method h3{margin:0 0 6px;font-size:15px;font-weight:600}
+.method code{font-size:14px;display:block;color:var(--ink);overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace}
+.method p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+#copied{font-size:13px;color:var(--a);min-height:1em}
+textarea#fallback{width:100%;height:140px;margin-top:10px;font:13px ui-monospace,monospace;display:none}
+@media(max-width:860px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}.rackbox{position:static}.rack{min-height:260px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mute);font-weight:500}.stack td:empty{display:none}.tl{font-size:12px}.tv{font-size:11.5px}}
+@media(prefers-reduced-motion:reduce){.seg{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="band top">
+ <div class="wrap">
+  <h1>Protein conjugation reaction calculator</h1>
+  <p class="lede">Fix the reaction volume and protein A's final concentration, add as many partner proteins as you need, set the molar ratios, and get the volume of every stock to pipette. Everything updates as you type.</p>
+  <div class="hero">
+   <form class="card" id="form" autocomplete="off">
+    <div class="fields">
+     <div class="full"><label for="V">Reaction volume</label><div class="inp"><input id="V" type="number" min="0" step="any" inputmode="decimal"><span>µL</span></div></div>
+     <div class="sec"><span class="dot"></span><h3>Protein A (fixed)</h3></div>
+     <div class="full"><label for="cA">Final concentration</label><div class="inp"><input id="cA" type="number" min="0" step="any" inputmode="decimal"><span>µg/mL</span></div></div>
+     <div><label for="mwA">Molecular weight</label><div class="inp"><input id="mwA" type="number" min="0" step="any" inputmode="decimal"><span>kDa</span></div></div>
+     <div><label for="stA">Stock</label><div class="inp"><input id="stA" type="number" min="0" step="any" inputmode="decimal"><span>mg/mL</span></div></div>
+     <div class="sec"><h3>Conjugation partners</h3></div>
+     <div class="full">
+      <div class="plist" id="partners"></div>
+      <div class="btns"><button type="button" id="addP" class="pri">+ Add protein</button></div>
+     </div>
+     <div class="sec"></div>
+     <div class="full"><label for="reps">Replicates per ratio (for stock totals)</label><div class="inp"><input id="reps" type="number" min="1" step="1" inputmode="numeric"><span>tubes</span></div></div>
+    </div>
+   </form>
+   <div class="rackbox">
+    <div class="stats" id="stats"></div>
+    <div class="rack" id="rack" aria-label="Reaction tubes drawn to scale"></div>
+    <div class="legend" id="legend"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap grid2">
+  <div>
+   <h2>Molar ratios</h2>
+   <p class="note">One row per reaction. Each number is moles relative to the others, so A&nbsp;1, B&nbsp;5, C&nbsp;2 means five B and two C per A.</p>
+   <div class="scroll"><div class="rgrid" id="ratios"></div></div>
+   <div class="btns"><button type="button" id="add" class="pri">+ Add reaction</button><button type="button" id="reset">Reset all</button></div>
+   <div class="presets">
+    <p>Presets set every partner to the same ratio</p>
+    <div class="btns" style="margin-top:0">
+     <button type="button" data-p="1:5,1:2,1:1,2:1,5:1">1:5 → 5:1</button>
+     <button type="button" data-p="1:1,1:2,1:5,1:10,1:20">Partner excess</button>
+     <button type="button" data-p="1:1,2:1,5:1,10:1">A excess</button>
+    </div>
+   </div>
+  </div>
+  <div>
+   <div class="tablehead">
+    <h2>Pipetting table, per tube</h2>
+    <div style="text-align:right"><button type="button" id="copy">Copy tables</button><div id="copied" aria-live="polite"></div></div>
+   </div>
+   <div class="scroll"><table class="stack" id="tbl"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+   <p class="tot" id="tot"></p>
+   <textarea id="fallback" readonly aria-label="Tables as tab-separated text"></textarea>
+   <h2 style="margin-top:32px">Concentrations by partner</h2>
+   <div class="scroll"><table class="stack"><thead><tr><th>Ratio</th><th>Protein</th><th>Molar nM</th><th>Mass µg/mL</th><th>Mass per tube µg</th><th>Stock µL</th></tr></thead><tbody id="tb2"></tbody></table></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>How it's calculated</h2>
+  <div class="method">
+   <div><h3>1 · Protein A molarity</h3><code>[A] nM = c<sub>A</sub> (µg/mL) × 1000 ÷ MW<sub>A</sub> (kDa)</code><p>Example: 50 µg/mL of a 150 kDa IgG is 333 nM.</p></div>
+   <div><h3>2 · Each partner's molarity</h3><code>[X] nM = [A] nM × (X ÷ A)</code><p>Done separately for B, C, D… from that reaction's ratio row.</p></div>
+   <div><h3>3 · Back to mass</h3><code>[X] µg/mL = [X] nM × MW<sub>X</sub> (kDa) ÷ 1000<br>X µg = [X] µg/mL × V (µL) ÷ 1000</code></div>
+   <div><h3>4 · Volumes to add</h3><code>X µL = X µg ÷ X stock (mg/mL)<br>Buffer = V − A − ΣX</code><p>1 mg/mL is the same as 1 µg/µL.</p></div>
+  </div>
+ </div>
+</section>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const PAL=['#e0115f','#f59e0b','#14b8a6','#8b5cf6','#84cc16','#f97316','#06b6d4','#d946ef'];
+const col=j=>PAL[j%PAL.length];
+const DEF={V:50,cA:50,mwA:150,stA:1,reps:1,partners:[{name:'B',mw:50,st:1}],ratios:[[1,5],[1,2],[1,1],[2,1],[5,1]]};
+const KEY='conj-calc-v2';
+const clone=o=>JSON.parse(JSON.stringify(o));
+let s;
+function load(){
+ try{
+  const v2=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(v2&&Array.isArray(v2.partners)&&v2.partners.length)return Object.assign(clone(DEF),v2);
+  const v1=JSON.parse(localStorage.getItem('conj-calc-v1')||'null');
+  if(v1)return {V:v1.V??50,cA:v1.cA??50,mwA:v1.mwA??150,stA:v1.stA??1,reps:v1.reps??1,partners:[{name:'B',mw:v1.mwB??50,st:v1.stB??1}],ratios:Array.isArray(v1.ratios)?v1.ratios:clone(DEF.ratios)};
+ }catch(e){}
+ return clone(DEF);
+}
+s=load();
+const fix=()=>{const n=s.partners.length+1;if(!Array.isArray(s.ratios)||!s.ratios.length)s.ratios=clone(DEF.ratios);s.ratios=s.ratios.map(r=>{r=r.slice(0,n);while(r.length<n)r.push(1);return r})};
+fix();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const $=id=>document.getElementById(id);
+const fields=['V','cA','mwA','stA','reps'];
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:NaN};
+const f=x=>{if(!isFinite(x))return'—';if(x===0)return'0';if(Math.abs(x)>=1000)return Math.round(x).toLocaleString();return String(Number(x.toPrecision(3)))};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pn=(p,j)=>(p.name||'').trim()||('Protein '+(j+2));
+function nextName(){const used=new Set(s.partners.map(p=>p.name.trim()));for(let c=66;c<91;c++){const l=String.fromCharCode(c);if(!used.has(l))return l}return 'P'+(s.partners.length+1)}
+
+function calc(){
+ const {V,cA,mwA,stA}=s;
+ const nA=cA*1000/mwA, pmolA=nA*V/1000, ugA=cA*V/1000, vA=ugA/stA;
+ const rows=s.ratios.map(r=>{
+  const a=r[0];
+  const parts=s.partners.map((p,j)=>{const x=r[j+1];const n=nA*x/a,c=n*p.mw/1000,ug=c*V/1000,v=ug/p.st;return {n,c,ug,v,ok:isFinite(v)&&v>=0}});
+  const vSum=parts.reduce((t,q)=>t+(q.ok?q.v:0),0);
+  return {r,a,parts,vSum,buf:V-vA-vSum,ok:a>0&&parts.every(q=>q.ok)};
+ });
+ return {nA,pmolA,ugA,vA,rows};
+}
+const rlabel=r=>r.map(f).join(':');
+
+function renderPartners(){
+ $('partners').innerHTML=s.partners.map((p,j)=>`<div class="pcard" style="--c:${col(j)}">
+  <div class="pname"><span class="dot"></span><div class="inp"><input type="text" maxlength="24" aria-label="Partner ${j+1} name" data-j="${j}" data-f="name" value="${esc(p.name)}"></div></div>
+  <button type="button" class="x" data-delp="${j}" aria-label="Remove ${esc(pn(p,j))}" ${s.partners.length<2?'disabled':''}>×</button>
+  <div><label>Molecular weight</label><div class="inp"><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(pn(p,j))} molecular weight" data-j="${j}" data-f="mw" value="${esc(p.mw)}"><span>kDa</span></div></div>
+  <div><label>Stock</label><div class="inp"><input type="number" min="0" step="any" inputmode="decimal" aria-label="${esc(pn(p,j))} stock" data-j="${j}" data-f="st" value="${esc(p.st)}"><span>mg/mL</span></div></div>
+ </div>`).join('');
+}
+function ratioCols(){$('ratios').style.gridTemplateColumns=`repeat(${s.partners.length+1},minmax(64px,1fr)) 44px`}
+function ratioHead(){return `<div class="h"><span class="dot"></span>A</div>`+s.partners.map((p,j)=>`<div class="h"><span class="dot" style="--c:${col(j)}"></span>${esc(pn(p,j))}</div>`).join('')+'<div></div>'}
+function renderRatios(){
+ ratioCols();
+ $('ratios').innerHTML=ratioHead()+s.ratios.map((r,i)=>r.map((v,k)=>`<div class="inp"><input type="number" min="0" step="any" inputmode="decimal" aria-label="Reaction ${i+1} ${k?esc(pn(s.partners[k-1],k-1)):'A'}" data-i="${i}" data-k="${k}" value="${esc(v)}"></div>`).join('')+`<button type="button" class="x" data-del="${i}" aria-label="Remove reaction ${i+1}" ${s.ratios.length<2?'disabled':''}>×</button>`).join('');
+}
+function updateRatioHead(){const hs=$('ratios').querySelectorAll('.h');const tmp=document.createElement('div');tmp.innerHTML=ratioHead();tmp.querySelectorAll('.h').forEach((h,i)=>{if(hs[i])hs[i].innerHTML=h.innerHTML})}
+
+function render(){
+ const V=s.V,r=calc(),P=s.partners;
+ $('stats').innerHTML=[[f(r.nA)+' nM','[A] in reaction'],[f(r.pmolA)+' pmol','A per tube'],[f(r.ugA)+' µg','A per tube'],[f(r.vA)+' µL','A stock per tube']]
+  .map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join('');
+ $('legend').innerHTML=`<span><i style="background:var(--a)"></i>A</span>`+P.map((p,j)=>`<span><i style="background:${col(j)}"></i>${esc(pn(p,j))}</span>`).join('')+`<span><i style="background:rgba(255,255,255,.3)"></i>Buffer</span><span>Fill heights are to scale.</span>`;
+
+ $('rack').innerHTML=r.rows.map(x=>{
+  const tot=Math.max(V,r.vA+x.vSum);
+  const pc=v=>tot>0&&isFinite(v)&&v>0?v/tot*100:0;
+  const segs=`<div class="seg" style="background:var(--a);height:${pc(r.vA)}%"></div>`+x.parts.map((q,j)=>`<div class="seg" style="background:${col(j)};height:${pc(q.v)}%"></div>`).join('');
+  const fill=Math.max(0,100-pc(r.vA)-x.parts.reduce((t,q)=>t+pc(q.v),0));
+  return `<div class="tcol"><div class="tube${x.buf<0?' over':''}" title="${esc(rlabel(x.r))}: buffer ${esc(f(x.buf))} µL">${segs}<div class="seg f" style="height:${fill}%"></div></div>
+   <div class="tl">${esc(rlabel(x.r))}</div><div class="tv">buffer ${esc(f(x.buf))} µL</div></div>`;
+ }).join('');
+
+ const names=['A',...P.map(pn)];
+ $('th').innerHTML=`<tr><th>Ratio ${esc(names.join(':'))}</th><th>A stock µL</th>${P.map((p,j)=>`<th>${esc(pn(p,j))} stock µL</th>`).join('')}<th>Buffer µL</th><th>Note</th></tr>`;
+ const reps=Math.max(1,Math.round(s.reps)||1);
+ const totals=new Array(P.length+1).fill(0);
+ $('tb').innerHTML=r.rows.map(x=>{
+  let flag='',cls='';
+  const small=[r.vA,...x.parts.map(q=>q.v)].map((v,k)=>v>0&&v<0.5?names[k]:null).filter(Boolean);
+  if(!x.ok)flag='<span class="flag">Check ratio and partner inputs</span>';
+  else if(x.buf<0){flag='<span class="flag">Over volume by '+esc(f(-x.buf))+' µL — use more concentrated stocks</span>';cls='warn'}
+  else if(small.length)flag='<span class="flag soft">'+esc(small.join(', '))+' under 0.5 µL — dilute that stock for accuracy</span>';
+  if(x.ok){totals[0]+=r.vA*reps;x.parts.forEach((q,j)=>totals[j+1]+=q.v*reps)}
+  return `<tr class="${cls}"><td><b>${esc(rlabel(x.r))}</b></td><td class="v" style="color:var(--a)">${esc(f(r.vA))}</td>${x.parts.map((q,j)=>`<td class="v" style="color:${col(j)}">${esc(f(q.v))}</td>`).join('')}<td>${esc(f(x.buf))}</td><td>${flag}</td></tr>`;
+ }).join('');
+ const n=r.rows.length*reps;
+ $('tot').innerHTML=`For <b>${n}</b> tube${n===1?'':'s'} (${r.rows.length} reaction${r.rows.length===1?'':'s'} × ${reps}) you need `+names.map((nm,k)=>`<b>${esc(f(totals[k]))} µL</b> of ${esc(nm)} stock`).join(', ')+`. Add ~10% for dead volume.`;
+
+ $('tb2').innerHTML=r.rows.map(x=>x.parts.map((q,j)=>`<tr class="${j===0?'grp':''}"><td>${j===0?'<b>'+esc(rlabel(x.r))+'</b>':''}</td><td><span class="dot" style="--c:${col(j)};margin-right:6px"></span>${esc(pn(P[j],j))}</td><td>${esc(f(q.n))}</td><td>${esc(f(q.c))}</td><td>${esc(f(q.ug))}</td><td class="v" style="color:${col(j)}">${esc(f(q.v))}</td></tr>`).join('')).join('');
+ save();
+}
+
+fields.forEach(id=>{$(id).value=s[id];$(id).addEventListener('input',()=>{const v=num($(id).value);s[id]=v>=0?v:NaN;render()})});
+$('form').addEventListener('submit',e=>e.preventDefault());
+
+$('partners').addEventListener('input',e=>{
+ const t=e.target,j=+t.dataset.j,k=t.dataset.f;if(!k)return;
+ s.partners[j][k]=k==='name'?t.value.slice(0,24):num(t.value);
+ if(k==='name')updateRatioHead();
+ render();
+});
+$('partners').addEventListener('click',e=>{
+ const b=e.target.closest('[data-delp]');if(!b||s.partners.length<2)return;
+ const j=+b.dataset.delp;s.partners.splice(j,1);s.ratios.forEach(r=>r.splice(j+1,1));
+ renderPartners();renderRatios();render();
+});
+$('addP').addEventListener('click',()=>{
+ s.partners.push({name:nextName(),mw:50,st:1});s.ratios.forEach(r=>r.push(r[r.length-1]??1));
+ renderPartners();renderRatios();render();
+ const ins=$('partners').querySelectorAll('input[data-f=name]');ins[ins.length-1].focus();
+});
+
+$('ratios').addEventListener('input',e=>{const t=e.target;if(t.dataset.i==null)return;s.ratios[+t.dataset.i][+t.dataset.k]=num(t.value);render()});
+$('ratios').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||s.ratios.length<2)return;s.ratios.splice(+b.dataset.del,1);renderRatios();render()});
+$('add').addEventListener('click',()=>{s.ratios.push(new Array(s.partners.length+1).fill(1));renderRatios();render();$('ratios').querySelector(`input[data-i="${s.ratios.length-1}"]`).focus()});
+$('reset').addEventListener('click',()=>{s=clone(DEF);fix();fields.forEach(id=>$(id).value=s[id]);renderPartners();renderRatios();render()});
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{
+ s.ratios=b.dataset.p.split(',').map(p=>{const [a,x]=p.split(':').map(Number);return [a,...s.partners.map(()=>x)]});renderRatios();render();
+}));
+
+$('copy').addEventListener('click',()=>{
+ const r=calc(),P=s.partners,names=['A',...P.map(pn)];
+ const lines=[`Reaction ${s.V} uL; [A] ${s.cA} ug/mL (${f(r.nA)} nM); MW A ${s.mwA} kDa; A stock ${s.stA} mg/mL`];
+ P.forEach((p,j)=>lines.push(`${pn(p,j)}: MW ${p.mw} kDa; stock ${p.st} mg/mL`));
+ lines.push('','Ratio '+names.join(':')+'\t'+names.map(n=>n+' stock uL').join('\t')+'\tBuffer uL');
+ r.rows.forEach(x=>lines.push([rlabel(x.r),f(r.vA),...x.parts.map(q=>f(q.v)),f(x.buf)].join('\t')));
+ lines.push('','Ratio\tProtein\tnM\tug/mL\tug per tube\tStock uL');
+ r.rows.forEach(x=>x.parts.forEach((q,j)=>lines.push([rlabel(x.r),pn(P[j],j),f(q.n),f(q.c),f(q.ug),f(q.v)].join('\t'))));
+ const txt=lines.join('\n');
+ const done=()=>{$('copied').textContent='Copied — paste into Excel or your notebook'};
+ const fail=()=>{const t=$('fallback');t.style.display='block';t.value=txt;t.select();$('copied').textContent='Select and copy the text below'};
+ try{navigator.clipboard.writeText(txt).then(done,fail)}catch(e){fail()}
+});
+
+renderPartners();renderRatios();render();
+}
+</script>
+</body>
+</html>
